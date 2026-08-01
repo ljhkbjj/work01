@@ -2,884 +2,560 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>像素机甲对战 Pixel Mecha Battle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灰烬镇 · 猎魔人手记</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    background: #0a0a12;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-family: 'Courier New', monospace;
-    color: #e0e0e0;
-    padding: 20px;
-  }
-  h1 {
-    font-size: 24px;
-    margin-bottom: 12px;
-    letter-spacing: 2px;
-    color: #ffcc00;
-    text-shadow: 2px 2px 0 #ff3300;
-  }
-  .hud {
-    width: 800px;
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 8px;
-    font-size: 14px;
-  }
-  .hp-bar {
-    width: 320px;
-    height: 20px;
-    background: #222;
-    border: 2px solid #555;
-    position: relative;
-  }
-  .hp-fill {
-    height: 100%;
-    transition: width 0.2s;
-  }
-  .hp-fill.p1 { background: linear-gradient(180deg, #ff6666, #cc0000); }
-  .hp-fill.p2 { background: linear-gradient(180deg, #66aaff, #0044cc); }
-  .hp-text {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-weight: bold;
-    color: #fff;
-    text-shadow: 1px 1px 0 #000;
-    font-size: 12px;
-  }
-  canvas {
-    border: 4px solid #444;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
-    background: #87ceeb;
-    box-shadow: 0 0 40px rgba(255,204,0,0.15);
-  }
-  .controls {
-    margin-top: 14px;
-    display: flex;
-    gap: 40px;
-    font-size: 12px;
-    color: #aaa;
-  }
-  .controls h3 {
-    color: #ffcc00;
-    margin-bottom: 6px;
-    font-size: 13px;
-  }
-  .controls span { color: #fff; }
-  .win-banner {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    padding: 30px 60px;
-    background: rgba(0,0,0,0.9);
-    border: 3px solid #ffcc00;
-    font-size: 28px;
-    color: #ffcc00;
-    letter-spacing: 4px;
-    display: none;
-    z-index: 10;
-    text-shadow: 2px 2px 0 #ff3300;
-  }
-  .win-banner .sub {
-    display: block;
-    margin-top: 12px;
-    font-size: 14px;
-    color: #fff;
-    letter-spacing: 2px;
-  }
+/* ====== 全局：羊皮纸质感背景 ====== */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 100px 20px 40px;
+  font-family: 'Georgia', 'Times New Roman', 'STSong', 'SimSun', serif;
+  /* 米黄/暖褐色叠加，模拟羊皮纸的污渍与渐变 */
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(160,120,70,0.45) 0%, transparent 60%),
+    radial-gradient(ellipse at 70% 80%, rgba(120,80,40,0.35) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 50%, rgba(200,170,120,0.2) 0%, transparent 70%),
+    linear-gradient(135deg, #d4b896 0%, #c4a37a 50%, #a88a5a 100%);
+  background-attachment: fixed;
+  color: #3a4a2a; /* 墨绿主色 */
+  min-height: 100vh;
+}
+
+/* ====== 顶部固定状态栏 ====== */
+#stats-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: linear-gradient(to bottom, #2a1a08, #1a0e04);
+  color: #d4af37; /* 暗金 */
+  padding: 14px 24px;
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+  border-bottom: 3px double #8b7332;
+  z-index: 100;
+  font-size: 17px;
+  letter-spacing: 2px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+}
+#stats-bar span { white-space: nowrap; }
+
+/* ====== 主游戏面板：粗糙双线边框 ====== */
+#game {
+  max-width: 720px;
+  margin: 0 auto;
+  background: rgba(248, 235, 205, 0.88);
+  border: 6px double #6b4a2a;
+  padding: 36px 40px;
+  box-shadow: 0 0 40px rgba(0,0,0,0.5), inset 0 0 80px rgba(160, 120, 70, 0.25);
+  border-radius: 3px;
+  position: relative;
+}
+/* 四角装饰星 */
+#game::before, #game::after {
+  content: '✦';
+  position: absolute;
+  color: #8b7332;
+  font-size: 20px;
+}
+#game::before { top: 8px; left: 12px; }
+#game::after { bottom: 8px; right: 12px; }
+
+h1 {
+  text-align: center;
+  color: #4a3a1a;
+  border-bottom: 2px solid #8b7332;
+  padding-bottom: 14px;
+  margin: 0 0 24px 0;
+  font-size: 26px;
+  letter-spacing: 4px;
+}
+
+/* ====== 故事文本：居中、墨绿 ====== */
+#story-text {
+  color: #2a3a1a;
+  font-size: 17px;
+  line-height: 1.9;
+  text-align: center;
+  margin-bottom: 24px;
+  white-space: pre-wrap;
+  transition: color 0.4s, text-shadow 0.4s;
+}
+
+/* ====== 猎魔人感官揭示的隐藏线索：淡蓝阴影 ====== */
+#clue-text {
+  color: #6a9ac8;
+  text-shadow: 0 0 10px rgba(120, 180, 255, 0.6);
+  font-style: italic;
+  font-size: 16px;
+  line-height: 1.8;
+  margin: 0 0 22px 0;
+  text-align: center;
+  display: none;
+  border-top: 1px dashed rgba(106, 154, 200, 0.4);
+  border-bottom: 1px dashed rgba(106, 154, 200, 0.4);
+  padding: 14px 0;
+  white-space: pre-wrap;
+}
+
+/* 感官开启时，正文也变为淡蓝阴影 */
+.senses-active #story-text {
+  color: #7aa8d8;
+  text-shadow: 0 0 8px rgba(120, 180, 255, 0.5);
+}
+
+/* ====== 选项按钮：横向排列 ====== */
+#choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 8px;
+}
+.choice-btn {
+  background: linear-gradient(to bottom, #3a2a12, #1a0e04);
+  color: #d4af37;
+  border: 2px solid #8b7332;
+  padding: 12px 18px;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.25s;
+  flex: 1 1 200px;
+  min-width: 180px;
+  max-width: 320px;
+  line-height: 1.5;
+}
+.choice-btn:hover {
+  background: linear-gradient(to bottom, #6b4a2a, #3a2a12);
+  border-color: #d4af37;
+  color: #f4d870;
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.5);
+  transform: translateY(-2px);
+}
+
+/* ====== 猎魔人感官按钮 ====== */
+#senses-btn {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+#senses-btn button {
+  background: linear-gradient(to bottom, #1a3a4a, #08182a);
+  color: #9ad0ff;
+  border: 2px solid #4a8ab4;
+  padding: 8px 22px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-shadow: 0 0 8px rgba(120, 180, 255, 0.7);
+  letter-spacing: 2px;
+  border-radius: 2px;
+  transition: all 0.25s;
+}
+#senses-btn button:hover {
+  box-shadow: 0 0 18px rgba(120, 180, 255, 0.8);
+  background: linear-gradient(to bottom, #2a4a5a, #18384a);
+}
+.senses-used {
+  color: #6a9ac8;
+  font-style: italic;
+  font-size: 14px;
+  letter-spacing: 2px;
+  text-shadow: 0 0 6px rgba(120, 180, 255, 0.5);
+}
+
+/* ====== 重新开始按钮 ====== */
+#restart-btn {
+  background: linear-gradient(to bottom, #4a2a1a, #2a1a08);
+  color: #d4af37;
+  border: 2px solid #8b7332;
+  padding: 12px 30px;
+  font-family: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  margin-top: 20px;
+  letter-spacing: 3px;
+  border-radius: 2px;
+}
+#restart-btn:hover { box-shadow: 0 0 14px rgba(212, 175, 55, 0.5); }
+
+/* ====== 移动端适配 ====== */
+@media (max-width: 600px) {
+  #stats-bar { gap: 18px; font-size: 14px; padding: 10px; letter-spacing: 1px; }
+  #game { padding: 24px 18px; }
+  .choice-btn { min-width: 100%; }
+  h1 { font-size: 21px; letter-spacing: 2px; }
+}
 </style>
 </head>
 <body>
-  <h1>★ 像素机甲对战 PIXEL MECHA BATTLE ★</h1>
-  <div class="hud">
-    <div>
-      <div style="color:#ff6666; margin-bottom:4px;">【玩家1 红隼】</div>
-      <div class="hp-bar"><div class="hp-fill p1" id="hp1" style="width:100%"></div><div class="hp-text" id="hp1t">100 / 100</div></div>
-    </div>
-    <div style="text-align:right;">
-      <div style="color:#66aaff; margin-bottom:4px;">【玩家2 蓝鹰】</div>
-      <div class="hp-bar"><div class="hp-fill p2" id="hp2" style="width:100%"></div><div class="hp-text" id="hp2t">100 / 100</div></div>
-    </div>
-  </div>
-  <canvas id="game" width="800" height="450"></canvas>
-  <div class="win-banner" id="banner"></div>
-  <div class="controls">
-    <div>
-      <h3>玩家1（红隼）</h3>
-      <div><span>A / D</span> 左右移动</div>
-      <div><span>W</span> 跳跃</div>
-      <div><span>F</span> 攻击</div>
-      <div><span>G</span> 防御</div>
-    </div>
-    <div>
-      <h3>玩家2（蓝鹰）</h3>
-      <div><span>← / →</span> 左右移动</div>
-      <div><span>↑</span> 跳跃</div>
-      <div><span>Enter</span> 攻击</div>
-      <div><span>Shift</span> 防御</div>
-    </div>
-    <div>
-      <h3>全局</h3>
-      <div><span>R</span> 重新开始</div>
-      <div>攻击伤害 20 ｜ 防御减免 80%</div>
-    </div>
-  </div>
+
+<!-- 顶部固定状态栏 -->
+<div id="stats-bar">
+  <span>❤️ 生命 <span id="hp">100</span></span>
+  <span>🔮 法力 <span id="mp">50</span></span>
+  <span>💰 银币 <span id="coins">0</span></span>
+</div>
+
+<!-- 主游戏面板（内容由 JS 动态渲染） -->
+<div id="game"></div>
 
 <script>
-// ======== 基础配置 ========
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-const W = canvas.width, H = canvas.height;
-const GROUND_Y = 380;
-const GRAVITY = 0.6;
-const PIXEL = 3; // 像素放大倍数（画小图时用1再scale）
-
-// ======== 输入状态 ========
-const keys = {};
-window.addEventListener('keydown', e => {
-  keys[e.key.toLowerCase()] = true;
-  keys[e.code] = true;
-  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault();
-  if (e.key.toLowerCase() === 'r') resetGame();
-});
-window.addEventListener('keyup', e => {
-  keys[e.key.toLowerCase()] = false;
-  keys[e.code] = false;
-});
-
-// ======== 像素绘制工具（以像素为单位，自动缩放） ========
-function px(x, y, color) {
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, 1, 1);
-}
-// 绘制一个像素矩阵：sprite是二维数组，每个元素是颜色key或0
-function drawSprite(sprite, palette, x, y, flip = false) {
-  for (let r = 0; r < sprite.length; r++) {
-    const row = sprite[r];
-    for (let c = 0; c < row.length; c++) {
-      const k = row[c];
-      if (k === 0 || k === '.' || k === ' ') continue;
-      const color = palette[k];
-      if (!color) continue;
-      const drawCol = flip ? (row.length - 1 - c) : c;
-      px(x + drawCol, y + r, color);
-    }
-  }
-}
-
-// ======== 机甲像素图（每个约20x28像素） ========
-// 颜色键：1=主色 2=深色 3=亮色 4=金属 5=眼睛/能量 6=黑描边
-
-// 待机
-const MECHA_IDLE = [
-  '......666666........',
-  '.....61111116.......',
-  '.....61333316.......',
-  '.....61555516.......',
-  '.....61111116.......',
-  '.....66666666.......',
-  '....6111441116......',
-  '...61111441116......',
-  '..6111114411116.....',
-  '..6133114411336.....',
-  '..6133114411336.....',
-  '..6111114411116.....',
-  '...666666666666.....',
-  '...61116..61116.....',
-  '...61116..61116.....',
-  '...61116..61116.....',
-  '...61116..61116.....',
-  '...61116..61116.....',
-  '...62226..62226.....',
-  '..622226..622226....',
-  '.6622226..6222266...',
-  '.666666....666666...',
-];
-
-// 行走（抬腿）
-const MECHA_WALK = [
-  '......666666........',
-  '.....61111116.......',
-  '.....61333316.......',
-  '.....61555516.......',
-  '.....61111116.......',
-  '.....66666666.......',
-  '....6111441116......',
-  '...611114411166.....',
-  '..61111144111666....',
-  '..6133114411666.....',
-  '..613311441116......',
-  '..6111114411116.....',
-  '...666666666666.....',
-  '...61116..61116.....',
-  '..611166..661116....',
-  '.611116......6116...',
-  '611116........6116..',
-  '62226..........6226.',
-  '62226..........62266',
-  '.6666...........6666',
-  '....................',
-  '....................',
-];
-
-// 攻击（出拳）
-const MECHA_ATTACK = [
-  '......666666........',
-  '.....61111116.......',
-  '.....61333316.......',
-  '.....61555516.......',
-  '.....61111116.......',
-  '.....66666666.......',
-  '....6111441116666666',
-  '...61111441111111116',
-  '..611111441111111166',
-  '..61331144111111166.',
-  '..6133114411336666..',
-  '..6111114411116.....',
-  '...666666666666.....',
-  '...61116..61116.....',
-  '...61116..61116.....',
-  '...61116..61116.....',
-  '...61116..61116.....',
-  '...61116..61116.....',
-  '...62226..62226.....',
-  '..622226..622226....',
-  '.6622226..6222266...',
-  '.666666....666666...',
-];
-
-// 防御（护盾）
-const MECHA_GUARD = [
-  '......666666........',
-  '.....61111116.......',
-  '.....61333316.......',
-  '.....61555516.......',
-  '.....61111116.......',
-  '....6666666666......',
-  '...644444111644.....',
-  '..6444444111644.....',
-  '..6444444111644.....',
-  '..6444444111644.....',
-  '..6444444111644.....',
-  '..6444444111644.....',
-  '..6444444666644.....',
-  '..64444416..644.....',
-  '..64444416..644.....',
-  '..64444416..644.....',
-  '..64444416..644.....',
-  '..64444416..644.....',
-  '..64444426..624.....',
-  '..64442226..62244...',
-  '...6422226..622266..',
-  '....66666....66666..',
-];
-
-// 受击
-const MECHA_HURT = [
-  '......666666........',
-  '.....61111116.......',
-  '....615X5X5516......',
-  '....615X5X5516......',
-  '....611111116.......',
-  '....66666666........',
-  '...6111441116.......',
-  '..61111441116.......',
-  '.6111114411116......',
-  '.6133114411336......',
-  '.6133114411336......',
-  '.6111114411116......',
-  '..666666666666......',
-  '..61116..61116......',
-  '.61116....61116.....',
-  '.61116....61116.....',
-  '.61116....61116.....',
-  '.61116....61116.....',
-  '.62226....62226.....',
-  '.62226....622226....',
-  '6622266....622266...',
-  '666666......666666..',
-];
-
-// ======== 机甲颜色方案 ========
-const PALETTE_P1 = {
-  '1': '#e23b3b',   // 主色 红
-  '2': '#8a1818',   // 深色
-  '3': '#ff7a7a',   // 亮色
-  '4': '#c0c0c8',   // 金属灰
-  '5': '#ffe600',   // 眼睛黄
-  '6': '#1a1a22',   // 描边黑
-  'X': '#ffffff',   // 受击高光
-};
-const PALETTE_P2 = {
-  '1': '#3b7ae2',   // 主色 蓝
-  '2': '#183d8a',   // 深色
-  '3': '#7ab2ff',   // 亮色
-  '4': '#c0c0c8',   // 金属灰
-  '5': '#00ffff',   // 眼睛青
-  '6': '#1a1a22',   // 描边黑
-  'X': '#ffffff',   // 受击高光
+// ====================================================================
+// 游戏状态：记录玩家在整个流程中累积的属性与线索
+// 设计原则：没有道德计量表，只记录"事实"——带了谁、知道什么、是否索过报酬
+// ====================================================================
+const state = {
+  hp: 100,
+  mp: 50,
+  coins: 0,
+  hasCompanion: false,    // 铁匠之子托比亚斯是否随行（场景1选B）
+  hasSongLure: false,     // 是否获得"歌声诱饵"线索（场景1选C）
+  hasSwampClue: false,    // 沼泽感官线索（叙事用，非战斗道具）
+  hasSilverClue: false,   // 巢穴感官线索——银质项链（可作战斗道具）
+  paymentDemanded: false, // 全程是否索要过报酬（影响隐藏结局判定）
+  hatchlingsSpared: false // 是否放过女妖幼崽
 };
 
-// ======== 机甲类 ========
-class Mecha {
-  constructor(x, facing, palette, name, isP1) {
-    this.x = x;
-    this.y = GROUND_Y - MECHA_IDLE.length * 1; // 按1x像素
-    this.baseW = MECHA_IDLE[0].length;
-    this.baseH = MECHA_IDLE.length;
-    this.scale = 2.2;  // 像素放大
-    this.vx = 0;
-    this.vy = 0;
-    this.speed = 3.2;
-    this.jumpV = -11;
-    this.onGround = true;
-    this.facing = facing; // 1右 -1左
-    this.hp = 100;
-    this.maxHp = 100;
-    this.palette = palette;
-    this.name = name;
-    this.isP1 = isP1;
+let currentScene = 'start'; // 当前场景ID
 
-    this.state = 'idle'; // idle/walk/jump/attack/guard/hurt/dead
-    this.stateTimer = 0;
-    this.animFrame = 0;
-    this.animTimer = 0;
+// ====================================================================
+// 场景库
+// 每个场景可包含：
+//   title    —— 章节标题
+//   text     —— 故事正文（\n 换行，由 white-space:pre-wrap 渲染）
+//   senses   —— 可选，猎魔人感官触发点 { clue: 隐藏线索, effect: 副作用 }
+//   choices  —— 选项数组 { text, next, condition?, effect? }
+//   isEnding —— 是否为结局
+//   dynamic  —— 是否需要根据状态动态生成文本
+// ====================================================================
+const scenes = {
 
-    this.attackCd = 0;
-    this.attackDur = 0;  // 攻击持续帧
-    this.attackHitBox = null;
-    this.hasHitThisAttack = false;
+  // ---------- 开场 ----------
+  start: {
+    title: '灰烬镇 · 猎魔人手记',
+    text: '北境边境，灰烬镇。\n沼泽深处的歌声已持续数月，村长之女在上一次月圆失踪。\n你策马入镇时，没有人欢迎你——只有篝火，与戒备的目光。',
+    choices: [
+      { text: '走向篝火', next: 'village_square' }
+    ]
+  },
 
-    this.hurtFlash = 0;  // 受击闪烁帧
-    this.knockback = 0;
-  }
-
-  get width() { return this.baseW * this.scale; }
-  get height() { return this.baseH * this.scale; }
-  get rect() { return { x: this.x, y: this.y, w: this.width, h: this.height }; }
-
-  getSprite() {
-    if (this.state === 'attack') return MECHA_ATTACK;
-    if (this.state === 'guard') return MECHA_GUARD;
-    if (this.state === 'hurt') return MECHA_HURT;
-    if (this.state === 'walk') return this.animFrame % 2 === 0 ? MECHA_WALK : MECHA_IDLE;
-    return MECHA_IDLE;
-  }
-
-  update(opponent) {
-    if (this.hp <= 0) {
-      this.state = 'dead';
-      return;
-    }
-
-    // 动画计时
-    this.animTimer++;
-    if (this.animTimer >= 8) {
-      this.animTimer = 0;
-      this.animFrame++;
-    }
-
-    // 受击恢复
-    if (this.hurtFlash > 0) this.hurtFlash--;
-    if (this.attackCd > 0) this.attackCd--;
-    if (this.stateTimer > 0) {
-      this.stateTimer--;
-      if (this.stateTimer === 0) {
-        if (this.state === 'attack' || this.state === 'hurt') {
-          this.state = 'idle';
-          this.attackDur = 0;
-          this.attackHitBox = null;
-        }
+  // ---------- 场景1：村口广场（关键分支节点） ----------
+  village_square: {
+    title: '第一章 · 篝火与戒备',
+    text: '灰烬镇的篝火在夜色中跳动，火星子像惊飞的萤虫。村长和几个村民围坐火边，他们的目光像淬了毒的刀尖，落在你腰间的双剑上，又飞速避开。\n\n村长终于开口，声音沙哑："猎魔人……我女儿上周在沼泽失踪了。求你……帮帮我们。"',
+    choices: [
+      {
+        text: '"开价 200 银币，少一个子儿都不干。"',
+        next: 'negotiate_payment',
+        effect: s => { s.paymentDemanded = true; s.coins += 100; } // 索要报酬+预付定金
+      },
+      {
+        text: '"先带我去沼泽看看现场。"',
+        next: 'road_with_companion',
+        effect: s => { s.hasCompanion = true; } // 获得同伴托比亚斯
+      },
+      {
+        text: '"你们有谁亲眼见过那东西？"',
+        next: 'old_woman_speaks',
+        effect: s => { s.hasSongLure = true; } // 获得"歌声诱饵"线索
       }
-    }
+    ]
+  },
 
-    // 击退
-    if (this.knockback !== 0) {
-      this.x += this.knockback;
-      this.knockback *= 0.8;
-      if (Math.abs(this.knockback) < 0.3) this.knockback = 0;
-    }
+  // ---------- 1-A：索要报酬 ----------
+  negotiate_payment: {
+    title: '贪婪的变种人',
+    text: '村民低声咒骂"贪婪的变种人"，有人朝火堆吐了口唾沫。村长沉默良久，咬着牙从怀里掏出一袋银币，重重拍在你掌心。\n\n"一百定金。事成之后，再给一百。"\n\n你独自走向沼泽。身后没有脚步声跟来——他们不愿与变种人同行。',
+    choices: [
+      { text: '独自走向沼泽', next: 'swamp_edge' }
+    ]
+  },
 
-    // 受击/攻击进行中不可操作移动
-    const canAct = this.state !== 'hurt' && this.state !== 'attack' && this.state !== 'dead';
-    const canAttack = canAct && this.attackCd === 0;
+  // ---------- 1-B：先行勘察 ----------
+  road_with_companion: {
+    title: '通往沼泽的小径',
+    text: '村长犹豫片刻，点头。"铁匠的儿子托比亚斯熟悉沼泽的路。"\n\n年轻人沉默寡言，背着一把生锈的斧头。一路上他只指着远处翻涌的雾气说了一句："那边……死过三个人。"\n\n雾气越来越浓，腐草的腥味钻进鼻腔。',
+    choices: [
+      { text: '进入沼泽', next: 'swamp_edge' }
+    ]
+  },
 
-    let moveX = 0;
-    let jump = false;
-    let attacking = false;
-    let guarding = false;
+  // ---------- 1-C：询问目击者 ----------
+  old_woman_speaks: {
+    title: '像婴儿在哭',
+    text: '人群骚动起来，村民互相推搡。一个佝偻的老妇挤到前面，浑浊的眼睛盯着你，声音颤抖：\n\n"它唱歌……像婴儿在哭……我隔着窗户看见过它的影子，金色的头发在月光下发亮……"\n\n你记下这"歌声诱饵"——女妖以声诱猎，亦可被声所诱。',
+    choices: [
+      { text: '动身前往沼泽', next: 'swamp_edge' }
+    ]
+  },
 
-    if (this.isP1) {
-      if (keys['a']) moveX -= 1;
-      if (keys['d']) moveX += 1;
-      if (keys['w']) jump = true;
-      if (keys['f']) attacking = true;
-      if (keys['g']) guarding = true;
-    } else {
-      if (keys['ArrowLeft']) moveX -= 1;
-      if (keys['ArrowRight']) moveX += 1;
-      if (keys['ArrowUp']) jump = true;
-      if (keys['Enter']) attacking = true;
-      if (keys['ShiftLeft'] || keys['ShiftRight']) guarding = true;
-    }
+  // ---------- 场景2：沼泽边缘（猎魔人感官触发点①） ----------
+  swamp_edge: {
+    title: '第二章 · 沼泽边缘',
+    text: '沼泽的雾气黏稠得像融化的铅。腐烂的芦苇在脚下断裂，发出骨骼碎裂般的声响。前方是一片开阔的水潭，水面静得反常，连蚊虫都不愿靠近。\n\n空气中似乎有什么东西，等着你去察觉。',
+    senses: {
+      clue: '你眯起眼，让瞳孔适应黑暗——猎魔人的感官在血管中跳动。\n\n地面有拖拽痕迹，从芦苇丛一直延伸到水潭边，重物被人或东西拖行过。水潭边缘，一缕金色长发缠在枯枝上——那不是人类的发色，太亮，也太韧。',
+      effect: s => { s.hasSwampClue = true; }
+    },
+    choices: [
+      { text: '沿拖拽痕迹深入', next: 'hag_lair' }
+    ]
+  },
 
-    // 朝向：自动朝向对手（除非在防御）
-    if (this.state !== 'guard') {
-      if (opponent.x + opponent.width/2 > this.x + this.width/2) this.facing = 1;
-      else this.facing = -1;
-    }
+  // ---------- 场景3：女妖巢穴前（猎魔人感官触发点②） ----------
+  hag_lair: {
+    title: '第三章 · 巢穴之前',
+    text: '拖拽痕迹指向一处塌陷的土丘——女妖的巢穴。入口被腐烂的木板半遮着，散发着腥甜的气味。深处传来微弱的、规律的声音，像是某种生物在呼吸。\n\n你停在入口前，手按上剑柄。',
+    senses: {
+      clue: '你的瞳孔骤然收缩，世界在你眼中变慢。\n\n入口的石块上有干涸的血迹——不是人的血，颜色偏黑，已渗进石缝。泥土里嵌着一截断裂的银质项链——女妖对银敏感，但这串项链……是人的物件，吊坠上刻着"艾琳"——村长女儿的名字。',
+      effect: s => { s.hasSilverClue = true; } // 获得可用的银质道具线索
+    },
+    choices: [
+      { text: '拔剑进入巢穴', next: 'confrontation' }
+    ]
+  },
 
-    if (canAct) {
-      // 防御优先
-      if (guarding) {
-        this.state = 'guard';
-        this.vx = 0;
+  // ---------- 场景4：对峙（关键分支节点） ----------
+  confrontation: {
+    title: '第四章 · 巢穴深处',
+    text: '巢穴深处，一个身影蜷缩在角落——竟是村长失踪的女儿！她抬起头，泪水在脏污的脸上冲出两道痕迹，声音细弱：\n\n"猎魔人……救救我……那东西抓了我……求你带我回家……"\n\n她的金发在幽暗中发亮。',
+    choices: [
+      {
+        text: '"起来，我带你出去。"——相信她',
+        next: 'ending_betrayed',
+        effect: s => { s.hp = 0; }
+      },
+      {
+        text: '举起银剑，不发一言',
+        next: 'attack_hag'
+      },
+      {
+        text: '绕过她，先查探巢穴更深处',
+        next: 'investigate_nest'
+      }
+    ]
+  },
+
+  // ---------- 4-战斗：攻击女妖（选项随线索动态显示） ----------
+  attack_hag: {
+    title: '银剑出鞘',
+    text: '你的银剑出鞘，寒光在巢穴中划出一道弧。"女儿"的脸瞬间扭曲，金发在黑暗中炸开如火焰——女妖的真身显现，发出刺耳的尖啸。\n\n你必须立刻决断。',
+    choices: [
+      {
+        text: '吹响口哨，模仿婴儿的啼哭——扰乱她',
+        next: 'ending_success',
+        condition: s => s.hasSongLure, // 需有歌声诱饵线索
+        effect: s => { s.coins += 200; }
+      },
+      {
+        text: '以拾得的银项链缠上剑身——刺她',
+        next: 'ending_success',
+        condition: s => s.hasSilverClue, // 需有银质道具线索
+        effect: s => { s.coins += 200; }
+      },
+      {
+        text: '正面强攻，以力相搏',
+        next: 'ending_brute'
+      }
+    ]
+  },
+
+  // ---------- 4-调查：发现幼崽 ----------
+  investigate_nest: {
+    title: '巢穴的暗角',
+    text: '你绕过"女儿"，向巢穴更深处的暗角走去。女妖的真身——一个苍白、金发的非人生物——正蜷缩在角落，怀里护着两枚半透明的卵。她抬起头，眼里没有杀意，是恐惧。\n\n"求你……"她的声音像风过芦苇，"我的孩子……她们还小……"\n\n巢穴里安静下来，只有你的呼吸声。',
+    choices: [
+      {
+        text: '杀死女妖，砸碎卵——契约已立',
+        next: 'ending_ruthless',
+        effect: s => { s.coins += 200; }
+      },
+      {
+        text: '放过她们，回村告诉村长"解决了"，拿钱离开',
+        next: 'ending_abandon_lie',
+        effect: s => { s.coins += 200; s.hatchlingsSpared = true; }
+      },
+      {
+        text: '放过她们，转身离开，分文不取',
+        next: 'ending_leave_silent',
+        effect: s => { s.hatchlingsSpared = true; }
+      }
+    ]
+  },
+
+  // ====================================================================
+  // 结局：只描述发生了什么，不评判玩家
+  // ====================================================================
+
+  // 结局A：成功猎杀（利用线索）
+  ending_success: {
+    title: '结局 · 灰烬归于灰烬',
+    text: '银剑刺穿女妖胸腔的瞬间，她发出最后一声尖啸，化为灰烬，散落在巢穴的泥土里。\n\n你回到灰烬镇时天将破晓。村民的目光里有畏惧，也有感激——更多的是回避。村长把剩下的银币塞进你手里，没人说话。\n\n天亮前，你已策马离开。灰烬镇的篝火在你身后渐渐熄灭。',
+    isEnding: true
+  },
+
+  // 结局A变体 / 死亡：强攻，结果视是否有人策应而定
+  ending_brute: {
+    title: '', text: '', isEnding: true, dynamic: true
+  },
+
+  // 结局B：被女妖欺骗
+  ending_betrayed: {
+    title: '结局 · 背影',
+    text: '你伸出手。"起来，我带你回家。"\n\n"女儿"扑进你怀里，温热的泪水浸透你的皮甲。就在你转身的一瞬，剧痛贯穿后背——她的"手指"化作了利爪，刺穿了你的肺。\n\n你倒在沼泽的腐泥里，鲜血染红金发。最后看见的，是女妖一步步走向灰烬镇的方向，嘴角还挂着"女儿"的微笑。',
+    isEnding: true
+  },
+
+  // 结局：冷酷履约
+  ending_ruthless: {
+    title: '结局 · 履约',
+    text: '银剑落下。女妖没有挣扎，只是用最后的力气护住那两枚卵——直到利刃也落在卵上。\n\n巢穴归于死寂。你擦拭银剑，转身离开。\n\n回到灰烬镇，村长把银币递给你，欲言又止。你没有解释，也没有必要。猎魔人履行契约，仅此而已。\n\n天亮前，你已离开。',
+    isEnding: true
+  },
+
+  // 结局C：放弃任务，谎称解决
+  ending_abandon_lie: {
+    title: '结局 · 谎言',
+    text: '你转身离开巢穴。女妖在你身后低低呜咽，护着她的孩子，没有追赶。\n\n回到灰烬镇，你对村长说："解决了。"他递上银币，没人敢多问。你看见他眼里有一瞬间的不信，但很快被解脱盖过。\n\n三个月后，你听旅人说——灰烬镇的篝火再没亮起。',
+    isEnding: true
+  },
+
+  // 结局C变体 / 隐藏结局入口：沉默离去，结果视是否曾索报酬而定
+  ending_leave_silent: {
+    title: '', text: '', isEnding: true, dynamic: true
+  },
+
+  // 隐藏结局：全程不索报酬 + 救下幼崽
+  ending_hidden: {
+    title: '结局 · 月光下的另一条路',
+    text: '你收剑入鞘。"看好你的孩子。"\n\n你转身走出巢穴，没有回头。女妖在你身后轻声说："猎魔人……愿月光照亮你的路。"\n\n你没有回灰烬镇，也没有要任何报酬。\n\n后来有人在南方的山林里见过你——和一个金发的非人少女，一起守着一片沼泽。那里的孩子，无论人还是非人，都能在月下安睡。',
+    isEnding: true
+  }
+};
+
+// ====================================================================
+// 渲染函数：根据场景ID绘制当前画面
+// ====================================================================
+function render(sceneId) {
+  currentScene = sceneId;
+  let scene = scenes[sceneId];
+
+  // 处理动态结局：根据玩家状态决定最终文本
+  if (scene.dynamic) {
+    scene = { ...scene };
+    if (sceneId === 'ending_brute') {
+      if (state.hasCompanion) {
+        // 有同伴策应：惨胜
+        scene.title = '结局 · 惨胜';
+        scene.text = '女妖的利爪比你预想的更快。就在她即将扑向你时，托比亚斯的铁斧从背后劈下——这一斧救了你的命，也送了女妖归西。\n\n你重伤倒地，被抬回灰烬镇。三天后你醒来，村长把剩下的银币放在床边，欲言又止地离开。\n\n猎魔人从不英雄，但这一次，你算是。';
+        state.hp = 15;
+        state.coins += 200;
       } else {
-        // 移动
-        if (moveX !== 0) {
-          this.vx = moveX * this.speed;
-          if (this.onGround) this.state = 'walk';
-        } else {
-          this.vx = 0;
-          if (this.onGround && this.state !== 'attack') this.state = 'idle';
-        }
-
-        // 攻击
-        if (attacking && canAttack) {
-          this.state = 'attack';
-          this.stateTimer = 24; // 攻击持续帧
-          this.attackDur = 24;
-          this.attackCd = 40;
-          this.hasHitThisAttack = false;
-          // 攻击判定（中段几帧）
-        }
-
-        // 跳跃
-        if (jump && this.onGround) {
-          this.vy = this.jumpV;
-          this.onGround = false;
-          this.state = 'jump';
-        }
+        // 独自强攻：力竭败亡
+        scene.title = '结局 · 力竭';
+        scene.text = '没有线索，没有陷阱，只有蛮力。女妖的利爪比你预想的更快——你的银剑脱手，倒在沼泽的腐泥里。\n\n最后看见的，是她金色长发在晨光中飘动，听到的，是远处灰烬镇醒来的钟声。';
+        state.hp = 0;
       }
-    } else {
-      this.vx = 0;
-    }
-
-    // 攻击期间生成判定（命中窗口：前摇过后第8~18帧）
-    if (this.state === 'attack') {
-      const frame = this.attackDur - this.stateTimer;
-      if (frame >= 8 && frame <= 18) {
-        const reach = 52;
-        const hb = {
-          x: this.facing === 1 ? this.x + this.width - 8 : this.x - reach + 8,
-          y: this.y + this.height * 0.25,
-          w: reach,
-          h: this.height * 0.45,
-        };
-        this.attackHitBox = hb;
+    } else if (sceneId === 'ending_leave_silent') {
+      if (state.paymentDemanded) {
+        // 曾索要报酬（拿了定金），沉默离去
+        scene.title = '结局 · 沉默';
+        scene.text = '你转身离开巢穴，没有回头。回到灰烬镇时天还未亮，你没去找村长，直接策马离开。怀里那一百定金银币硌得肋骨发疼。\n\n三个月后，你听旅人说——灰烬镇再没有人烟。';
       } else {
-        this.attackHitBox = null;
-      }
-    } else {
-      this.attackHitBox = null;
-    }
-
-    // 物理
-    this.x += this.vx;
-    this.y += this.vy;
-    this.vy += GRAVITY;
-
-    // 地面
-    const floorY = GROUND_Y - this.height;
-    if (this.y >= floorY) {
-      this.y = floorY;
-      this.vy = 0;
-      if (!this.onGround) {
-        this.onGround = true;
-        if (this.state === 'jump') this.state = 'idle';
-      }
-    }
-
-    // 边界
-    if (this.x < 20) this.x = 20;
-    if (this.x + this.width > W - 20) this.x = W - 20 - this.width;
-
-    // 机体间防重叠
-    const r1 = this.rect, r2 = opponent.rect;
-    if (aabb(r1, r2)) {
-      const overlapLeft = (r1.x + r1.w) - r2.x;
-      const overlapRight = (r2.x + r2.w) - r1.x;
-      if (overlapLeft < overlapRight) {
-        this.x -= overlapLeft / 2;
-        opponent.x += overlapLeft / 2;
-      } else {
-        this.x += overlapRight / 2;
-        opponent.x -= overlapRight / 2;
+        // 全程未索报酬 + 救下幼崽 → 隐藏结局
+        scene = scenes.ending_hidden;
       }
     }
   }
 
-  takeDamage(amount, fromX) {
-    if (this.state === 'dead') return;
-    // 防御减伤
-    let dmg = amount;
-    if (this.state === 'guard') {
-      dmg = Math.ceil(amount * 0.2);
-    }
-    this.hp -= dmg;
-    if (this.hp < 0) this.hp = 0;
-    this.hurtFlash = 18;
-    this.state = 'hurt';
-    this.stateTimer = 16;
-    // 击退
-    const dir = this.x + this.width/2 > fromX ? 1 : -1;
-    this.knockback = dir * 6;
-    // 防穿：地面
-    this.vy = -3;
-    this.onGround = false;
+  const game = document.getElementById('game');
+  game.classList.remove('senses-active');
+  if (scene.isEnding) game.classList.add('ending'); else game.classList.remove('ending');
+
+  // 组装 HTML
+  let html = '';
+  if (scene.title) html += `<h1>${scene.title}</h1>`;
+  html += `<div id="story-text">${scene.text}</div>`;
+  // 若该场景有猎魔人感官触发点，渲染感官按钮与隐藏线索容器
+  if (scene.senses) {
+    html += `<div id="clue-text" style="display:none;">${scene.senses.clue}</div>`;
+    html += `<div id="senses-btn"><button onclick="activateSenses()">👁️ 开启猎魔人感官</button></div>`;
   }
-
-  draw() {
-    const sprite = this.getSprite();
-    const flip = this.facing === -1;
-    const drawX = Math.round(this.x);
-    const drawY = Math.round(this.y);
-
-    ctx.save();
-    ctx.translate(drawX, drawY);
-    ctx.scale(this.scale, this.scale);
-
-    // 受击闪烁
-    if (this.hurtFlash > 0 && this.hurtFlash % 4 < 2) {
-      ctx.globalAlpha = 0.5;
-    }
-    drawSprite(sprite, this.palette, 0, 0, flip);
-    ctx.restore();
-
-    // 攻击特效（冲击波）
-    if (this.attackHitBox) {
-      const hb = this.attackHitBox;
-      ctx.save();
-      ctx.globalAlpha = 0.35;
-      ctx.fillStyle = this.isP1 ? '#ffcc00' : '#00ffff';
-      ctx.fillRect(hb.x, hb.y, hb.w, hb.h);
-      // 像素火花
-      ctx.globalAlpha = 0.9;
-      for (let i = 0; i < 5; i++) {
-        const fx = hb.x + Math.random() * hb.w;
-        const fy = hb.y + Math.random() * hb.h;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(fx, fy, 3, 3);
-      }
-      ctx.restore();
-    }
-
-    // 护盾光效
-    if (this.state === 'guard') {
-      ctx.save();
-      ctx.globalAlpha = 0.25 + 0.1 * Math.sin(this.animTimer * 0.4);
-      ctx.strokeStyle = this.isP1 ? '#ff6666' : '#66aaff';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(this.x - 6, this.y - 6, this.width + 12, this.height + 12);
-      ctx.restore();
-    }
-
-    // 名字标签
-    ctx.save();
-    ctx.fillStyle = this.isP1 ? '#ff6666' : '#66aaff';
-    ctx.font = 'bold 11px Courier New';
-    ctx.textAlign = 'center';
-    const tag = `${this.name}${this.state === 'guard' ? ' [盾]' : this.state === 'attack' ? ' [攻]' : ''}`;
-    ctx.fillText(tag, this.x + this.width/2, this.y - 10);
-    ctx.restore();
+  html += `<div id="choices"></div>`;
+  // 结局场景附加"重新开始"按钮
+  if (scene.isEnding) {
+    html += `<div style="text-align:center;"><button id="restart-btn" onclick="restart()">重新开始</button></div>`;
   }
+  game.innerHTML = html;
+
+  // 渲染选项（按 condition 过滤——某些选项仅在持有对应线索时显示）
+  const choicesDiv = document.getElementById('choices');
+  (scene.choices || []).forEach(choice => {
+    if (choice.condition && !choice.condition(state)) return;
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = choice.text;
+    btn.onclick = () => {
+      if (choice.effect) choice.effect(state);
+      updateStats();
+      render(choice.next);
+    };
+    choicesDiv.appendChild(btn);
+  });
+
+  updateStats();
+  window.scrollTo(0, 0);
 }
 
-// ======== 工具函数 ========
-function aabb(a, b) {
-  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+// ====================================================================
+// 猎魔人感官：开启后正文变淡蓝阴影，揭示隐藏线索
+// ====================================================================
+function activateSenses() {
+  const scene = scenes[currentScene];
+  if (!scene || !scene.senses) return;
+  const game = document.getElementById('game');
+  game.classList.add('senses-active');                          // 正文切换为淡蓝阴影
+  const clue = document.getElementById('clue-text');
+  if (clue) clue.style.display = 'block';                       // 显示隐藏线索
+  const btnArea = document.getElementById('senses-btn');
+  if (btnArea) btnArea.innerHTML = '<span class="senses-used">感官已开启</span>';
+  if (scene.senses.effect) scene.senses.effect(state);          // 触发线索副作用
+  // 法力消耗（仅作氛围，不会阻塞游戏）
+  state.mp = Math.max(0, state.mp - 10);
+  updateStats();
 }
 
-// ======== 场景绘制 ========
-function drawBackground() {
-  // 天空渐变（像素块模拟）
-  const bands = [
-    ['#87ceeb', 0, 140],
-    ['#a9dff5', 140, 240],
-    ['#c7e9f7', 240, 320],
-  ];
-  for (const [c, a, b] of bands) {
-    ctx.fillStyle = c;
-    ctx.fillRect(0, a, W, b - a);
-  }
-
-  // 像素太阳
-  ctx.fillStyle = '#ffe066';
-  for (let i = 0; i < 26; i++) {
-    for (let j = 0; j < 26; j++) {
-      const dx = i - 13, dy = j - 13;
-      if (dx*dx + dy*dy <= 12*12) ctx.fillRect(660 + i * 2, 40 + j * 2, 2, 2);
-    }
-  }
-
-  // 像素云
-  drawCloud(80, 60);
-  drawCloud(320, 100);
-  drawCloud(520, 50);
-
-  // 远山（像素）
-  ctx.fillStyle = '#6b7f9e';
-  for (let x = 0; x < W; x += 4) {
-    const y = 260 + Math.sin(x * 0.02) * 18 + Math.sin(x * 0.05) * 8;
-    ctx.fillRect(x, y, 4, GROUND_Y - y);
-  }
-  // 近山
-  ctx.fillStyle = '#4a5d7a';
-  for (let x = 0; x < W; x += 4) {
-    const y = 300 + Math.sin(x * 0.035 + 1.3) * 22 + Math.sin(x * 0.07) * 10;
-    ctx.fillRect(x, y, 4, GROUND_Y - y);
-  }
-
-  // 城市剪影（像素楼宇）
-  drawCitySilhouette();
-
-  // 地面（像素瓦片）
-  for (let x = 0; x < W; x += 20) {
-    // 顶层草
-    ctx.fillStyle = '#4caf50';
-    ctx.fillRect(x, GROUND_Y, 20, 6);
-    ctx.fillStyle = '#66bb6a';
-    for (let i = 0; i < 5; i++) {
-      ctx.fillRect(x + (i*4 + ((x/20)%2===0?0:2)), GROUND_Y - 2, 2, 3);
-    }
-    // 土层
-    ctx.fillStyle = '#8b5a2b';
-    ctx.fillRect(x, GROUND_Y + 6, 20, H - GROUND_Y - 6);
-    ctx.fillStyle = '#6b4420';
-    ctx.fillRect(x, GROUND_Y + 16, 20, 2);
-    ctx.fillRect(x, GROUND_Y + 32, 20, 2);
-  }
-
-  // 场边装饰：像素箱子
-  drawCrate(30, GROUND_Y - 24);
-  drawCrate(W - 54, GROUND_Y - 24);
-  drawCrate(W - 90, GROUND_Y - 24);
-
-  // 地面警告线
-  ctx.fillStyle = '#ffcc00';
-  for (let x = 0; x < W; x += 16) {
-    ctx.fillRect(x, GROUND_Y - 2, 8, 2);
-  }
+// ====================================================================
+// 状态栏更新
+// ====================================================================
+function updateStats() {
+  document.getElementById('hp').textContent = state.hp;
+  document.getElementById('mp').textContent = state.mp;
+  document.getElementById('coins').textContent = state.coins;
 }
 
-function drawCloud(x, y) {
-  const c = '#ffffff';
-  const shape = [
-    '..####..',
-    '.######.',
-    '########',
-    '########',
-    '.######.',
-  ];
-  for (let r = 0; r < shape.length; r++) {
-    for (let col = 0; col < shape[r].length; col++) {
-      if (shape[r][col] === '#') ctx.fillRect(x + col*4, y + r*4, 4, 4);
-    }
-  }
+// ====================================================================
+// 重新开始：重置所有状态
+// ====================================================================
+function restart() {
+  state.hp = 100;
+  state.mp = 50;
+  state.coins = 0;
+  state.hasCompanion = false;
+  state.hasSongLure = false;
+  state.hasSwampClue = false;
+  state.hasSilverClue = false;
+  state.paymentDemanded = false;
+  state.hatchlingsSpared = false;
+  render('start');
 }
 
-function drawCitySilhouette() {
-  ctx.fillStyle = '#2c3e50';
-  const buildings = [
-    [0, 330, 50, 50],
-    [55, 310, 30, 70],
-    [90, 340, 45, 40],
-    [140, 300, 35, 80],
-    [180, 325, 50, 55],
-    [235, 290, 40, 90],
-    [280, 335, 55, 45],
-    [340, 305, 30, 75],
-    [375, 320, 45, 60],
-    [425, 295, 55, 85],
-    [485, 330, 40, 50],
-    [530, 310, 35, 70],
-    [570, 340, 50, 40],
-    [625, 300, 40, 80],
-    [670, 325, 45, 55],
-    [720, 295, 40, 85],
-    [765, 330, 35, 50],
-  ];
-  for (const [bx, by, bw, bh] of buildings) {
-    ctx.fillRect(bx, by, bw, bh);
-    // 窗户
-    ctx.fillStyle = '#ffeb3b';
-    for (let wy = by + 6; wy < by + bh - 4; wy += 8) {
-      for (let wx = bx + 4; wx < bx + bw - 4; wx += 8) {
-        if ((wx + wy) % 16 === 0) ctx.fillRect(wx, wy, 3, 3);
-      }
-    }
-    ctx.fillStyle = '#2c3e50';
-  }
-}
-
-function drawCrate(x, y) {
-  // 24x24像素箱子
-  ctx.fillStyle = '#b5651d';
-  ctx.fillRect(x, y, 24, 24);
-  ctx.fillStyle = '#8b4513';
-  ctx.fillRect(x, y, 24, 3);
-  ctx.fillRect(x, y + 21, 24, 3);
-  ctx.fillRect(x, y, 3, 24);
-  ctx.fillRect(x + 21, y, 3, 24);
-  ctx.fillStyle = '#d4864a';
-  ctx.fillRect(x + 3, y + 3, 4, 4);
-  ctx.fillRect(x + 17, y + 3, 4, 4);
-  ctx.fillRect(x + 3, y + 17, 4, 4);
-  ctx.fillRect(x + 17, y + 17, 4, 4);
-  ctx.strokeStyle = '#8b4513';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(x + 3, y + 3); ctx.lineTo(x + 21, y + 21);
-  ctx.moveTo(x + 21, y + 3); ctx.lineTo(x + 3, y + 21);
-  ctx.stroke();
-}
-
-// ======== 游戏状态 ========
-let p1, p2;
-let particles = [];
-let gameOver = false;
-let winner = null;
-
-function resetGame() {
-  p1 = new Mecha(120, 1, PALETTE_P1, '红隼', true);
-  p2 = new Mecha(560, -1, PALETTE_P2, '蓝鹰', false);
-  particles = [];
-  gameOver = false;
-  winner = null;
-  document.getElementById('banner').style.display = 'none';
-  updateHUD();
-}
-
-function updateHUD() {
-  const h1 = (p1.hp / p1.maxHp) * 100;
-  const h2 = (p2.hp / p2.maxHp) * 100;
-  document.getElementById('hp1').style.width = h1 + '%';
-  document.getElementById('hp2').style.width = h2 + '%';
-  document.getElementById('hp1t').textContent = `${p1.hp} / ${p1.maxHp}`;
-  document.getElementById('hp2t').textContent = `${p2.hp} / ${p2.maxHp}`;
-}
-
-function spawnHitParticles(x, y, color) {
-  for (let i = 0; i < 14; i++) {
-    particles.push({
-      x, y,
-      vx: (Math.random() - 0.5) * 8,
-      vy: (Math.random() - 0.5) * 8 - 2,
-      life: 24 + Math.random() * 16,
-      color: Math.random() < 0.5 ? color : '#ffffff',
-      size: 2 + Math.random() * 3,
-    });
-  }
-}
-
-function updateParticles() {
-  for (const p of particles) {
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vy += 0.3;
-    p.life--;
-  }
-  particles = particles.filter(p => p.life > 0);
-}
-
-function drawParticles() {
-  for (const p of particles) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, p.life / 20);
-    ctx.fillStyle = p.color;
-    ctx.fillRect(p.x | 0, p.y | 0, p.size, p.size);
-    ctx.restore();
-  }
-}
-
-// ======== 碰撞判定：攻击命中 ========
-function checkAttackHits() {
-  if (gameOver) return;
-  // p1 打 p2
-  if (p1.attackHitBox && !p1.hasHitThisAttack) {
-    if (aabb(p1.attackHitBox, p2.rect)) {
-      p2.takeDamage(20, p1.x + p1.width/2);
-      p1.hasHitThisAttack = true;
-      spawnHitParticles(p2.x + p2.width/2, p2.y + p2.height/2, '#ff6666');
-      updateHUD();
-    }
-  }
-  // p2 打 p1
-  if (p2.attackHitBox && !p2.hasHitThisAttack) {
-    if (aabb(p2.attackHitBox, p1.rect)) {
-      p1.takeDamage(20, p2.x + p2.width/2);
-      p2.hasHitThisAttack = true;
-      spawnHitParticles(p1.x + p1.width/2, p1.y + p1.height/2, '#66aaff');
-      updateHUD();
-    }
-  }
-
-  if (p1.hp <= 0 && !gameOver) {
-    gameOver = true; winner = 2; showBanner('玩家2 蓝鹰 胜利！');
-  } else if (p2.hp <= 0 && !gameOver) {
-    gameOver = true; winner = 1; showBanner('玩家1 红隼 胜利！');
-  }
-}
-
-function showBanner(text) {
-  const b = document.getElementById('banner');
-  b.innerHTML = text + '<span class="sub">按 R 键重新开始</span>';
-  b.style.display = 'block';
-}
-
-// ======== 主循环 ========
-function loop() {
-  // 更新
-  if (!gameOver) {
-    p1.update(p2);
-    p2.update(p1);
-    checkAttackHits();
-  } else {
-    p1.update(p2);
-    p2.update(p1);
-  }
-  updateParticles();
-
-  // 绘制
-  drawBackground();
-  // 绘制阴影
-  for (const p of [p1, p2]) {
-    ctx.save();
-    ctx.globalAlpha = 0.25;
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.ellipse(p.x + p.width/2, GROUND_Y + 2, p.width/2.5, 4, 0, 0, Math.PI*2);
-    ctx.fill();
-    ctx.restore();
-  }
-  p1.draw();
-  p2.draw();
-  drawParticles();
-
-  requestAnimationFrame(loop);
-}
-
-// ======== 启动 ========
-resetGame();
-loop();
+// ====== 启动游戏 ======
+render('start');
 </script>
+
 </body>
 </html>
